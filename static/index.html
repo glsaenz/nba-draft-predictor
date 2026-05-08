@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NBA Draft Predictor</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-brand">
+      <svg class="ball-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="18" cy="18" r="17" stroke="#f97316" stroke-width="2" fill="none"/>
+        <path d="M18 1 Q24 18 18 35" stroke="#f97316" stroke-width="1.5" fill="none"/>
+        <path d="M18 1 Q12 18 18 35" stroke="#f97316" stroke-width="1.5" fill="none"/>
+        <line x1="1" y1="18" x2="35" y2="18" stroke="#f97316" stroke-width="1.5"/>
+      </svg>
+      NBA Draft Predictor
+    </div>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div class="hero-tag">Machine Learning · Linear Regression</div>
+      <h1>Project an NBA Prospect's<br /><span class="accent">Professional Statistics</span></h1>
+      <p class="hero-sub">
+        Enter a prospect's position and physical measurements to generate
+        projected NBA career statistics, trained on historical player data.
+      </p>
+    </section>
+
+    <section class="input-section">
+      <div class="card">
+        <div class="card-header">
+          <h2>Prospect Profile</h2>
+          <p>All fields required</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="position">Position</label>
+            <div class="select-wrapper">
+              <select id="position">
+                <option value="">Select position...</option>
+                <option value="Guard">Guard</option>
+                <option value="Forward">Forward</option>
+                <option value="Center">Center</option>
+              </select>
+              <svg class="chevron" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Height</label>
+            <div class="height-row">
+              <div class="unit-input">
+                <input type="number" id="feet" min="4" max="8" placeholder="6" />
+                <span class="unit-label">ft</span>
+              </div>
+              <div class="unit-input">
+                <input type="number" id="inches-in" min="0" max="11" placeholder="2" />
+                <span class="unit-label">in</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="weight">Weight</label>
+            <div class="unit-input">
+              <input type="number" id="weight" min="100" max="400" placeholder="215" />
+              <span class="unit-label">lbs</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="errorMsg" class="error-msg" style="display:none"></div>
+
+        <button class="predict-btn" id="predictBtn" onclick="runPredict()">
+          <span id="btnText">Generate Prediction</span>
+          <svg id="btnArrow" viewBox="0 0 20 20" fill="currentColor" class="btn-arrow">
+            <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"/>
+          </svg>
+          <span id="btnSpinner" class="spinner" style="display:none"></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="results-section" id="results" style="display:none">
+      <div class="results-header">
+        <h2>Projection Results</h2>
+        <div class="prospect-pill" id="prospectPill"></div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon fg-icon">FG%</div>
+          <div class="stat-body">
+            <div class="stat-label">Field Goal Percentage</div>
+            <div class="stat-value" id="fgVal">--</div>
+            <div class="stat-desc">Projected shooting efficiency</div>
+          </div>
+          <div class="confidence-bar">
+            <div class="conf-label">
+              <span>Model Confidence</span>
+              <span id="fgR2">R² = --</span>
+            </div>
+            <div class="conf-track"><div class="conf-fill" id="fgFill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon trb-icon">REB</div>
+          <div class="stat-body">
+            <div class="stat-label">Rebounds Per Game</div>
+            <div class="stat-value" id="trbVal">--</div>
+            <div class="stat-desc">Projected rebounding average</div>
+          </div>
+          <div class="confidence-bar">
+            <div class="conf-label">
+              <span>Model Confidence</span>
+              <span id="trbR2">R² = --</span>
+            </div>
+            <div class="conf-track"><div class="conf-fill" id="trbFill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon ast-icon">AST</div>
+          <div class="stat-body">
+            <div class="stat-label">Assists Per Game</div>
+            <div class="stat-value" id="astVal">--</div>
+            <div class="stat-desc">Projected playmaking average</div>
+          </div>
+          <div class="confidence-bar">
+            <div class="conf-label">
+              <span>Model Confidence</span>
+              <span id="astR2">R² = --</span>
+            </div>
+            <div class="conf-track"><div class="conf-fill" id="astFill" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="charts-card">
+        <div class="chart-tabs">
+          <button class="tab active" data-tab="fg" onclick="switchTab('fg', this)">Field Goal %</button>
+          <button class="tab" data-tab="trb" onclick="switchTab('trb', this)">Rebounds</button>
+          <button class="tab" data-tab="ast" onclick="switchTab('ast', this)">Assists</button>
+        </div>
+        <div class="chart-panel" id="panel-fg"><div id="chart-fg" class="chart-plot"></div></div>
+        <div class="chart-panel" id="panel-trb" style="display:none"><div id="chart-trb" class="chart-plot"></div></div>
+        <div class="chart-panel" id="panel-ast" style="display:none"><div id="chart-ast" class="chart-plot"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Built with FastAPI &amp; scikit-learn &nbsp;·&nbsp; Data: NBA historical records</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
